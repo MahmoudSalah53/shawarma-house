@@ -967,7 +967,7 @@ export const rpcHandlers = {
       }
     }
     return createErrorResponse(
-      "This is a technical demo environment by EraCoda. Real checkout is disabled — please visit https://niceonesa.com to complete orders.",
+      "This is a technical demo environment by Udeal. Real checkout is disabled — please visit https://niceonesa.com to complete orders.",
     );
   },
 };

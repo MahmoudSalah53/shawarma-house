@@ -7,9 +7,9 @@ const AUTH_COOKIE_NAME = "__ep_staging_auth_v2";
 const DEFAULT_ACCESS_PASSWORD = "ElectroPi@2026";
 
 const PUBLIC_BRAND_ASSETS = new Set([
-  "/eracoda-logo-light.png",
-  "/eracoda-logo-dark.png",
-  "/eracoda-icon.svg",
+  "/udeal-logo-dark.png",
+  "/udeal-logo-compact.png",
+  "/udeal-icon.png",
 ]);
 
 const SECURITY_HEADERS: Record<string, string> = {
@@ -105,7 +105,7 @@ export async function middleware(request: NextRequest) {
     });
   }
 
-  // 2. Allow EraCoda gate brand logo & icon to render on the 401 gate page
+  // 2. Allow Udeal gate brand logo & icon to render on the 401 gate page
   if (
     PUBLIC_BRAND_ASSETS.has(pathname) &&
     (request.method === "GET" || request.method === "HEAD")
