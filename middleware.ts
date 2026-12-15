@@ -81,13 +81,19 @@ function isHttpsRequest(request: NextRequest): boolean {
 function isAssetOrApiPath(pathname: string): boolean {
   return (
     pathname.startsWith("/api/") ||
-    pathname.startsWith("/_ipx/") ||
     pathname.startsWith("/_nuxt/") ||
-    pathname.startsWith("/web/") ||
-    pathname.startsWith("/image/") ||
+    pathname.startsWith("/cdn-cgi/") ||
+    pathname.startsWith("/static/") ||
+    pathname.startsWith("/assets/") ||
     pathname.startsWith("/images/") ||
+    pathname.startsWith("/img/") ||
+    pathname.startsWith("/css/") ||
+    pathname.startsWith("/fonts/") ||
+    pathname === "/manifest.json" ||
     pathname === "/manifest.webmanifest" ||
-    pathname === "/favicon.ico"
+    pathname === "/favicon.ico" ||
+    pathname === "/page-automation.js" ||
+    pathname === "/embed-popup.js"
   );
 }
 

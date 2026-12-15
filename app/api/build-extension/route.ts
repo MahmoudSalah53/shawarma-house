@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
 
 export async function GET() {
   return NextResponse.json({
-    description: "Build Nice One (niceonesa.com)",
+    description: "Build Shawarma House (order.shawarmahouse.com.sa)",
     method: "POST",
     body: {
       serverUrl: "string (required). e.g. https://your-deployed-frontend.com",

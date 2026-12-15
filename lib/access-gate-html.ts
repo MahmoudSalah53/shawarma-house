@@ -17,7 +17,7 @@ export function buildGateHtml(): string {
       min-height: 100%;
       background-color: #0b1424;
       background-image:
-        radial-gradient(ellipse 70% 45% at 50% 0%, rgba(0, 180, 197, 0.12) 0%, transparent 70%),
+        radial-gradient(ellipse 70% 45% at 50% 0%, rgba(243, 97, 30, 0.16) 0%, transparent 70%),
         linear-gradient(180deg, #101c33 0%, #0a1222 100%);
       background-attachment: fixed;
       background-repeat: no-repeat;
@@ -58,7 +58,7 @@ export function buildGateHtml(): string {
       font-weight: 600;
     }
     .notice a {
-      color: #22d3ee;
+      color: #ff8547;
       font-weight: 600;
       text-decoration: none;
       direction: ltr;
@@ -120,8 +120,8 @@ export function buildGateHtml(): string {
     }
     .field input::placeholder { color: #475569; }
     .field input:focus {
-      border-color: rgba(34, 211, 238, 0.6);
-      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.14);
+      border-color: rgba(243, 97, 30, 0.7);
+      box-shadow: 0 0 0 3px rgba(243, 97, 30, 0.18);
     }
     .field input::-ms-reveal,
     .field input::-ms-clear {
@@ -154,7 +154,7 @@ export function buildGateHtml(): string {
       width: 16px;
       height: 16px;
       margin: 0;
-      accent-color: #00b4c5;
+      accent-color: #f3611e;
       cursor: pointer;
       flex: 0 0 auto;
     }
@@ -187,8 +187,8 @@ export function buildGateHtml(): string {
     <img class="logo" src="/udeal-logo-dark.png" alt="Udeal" />
 
     <p class="notice">
-      هذه <strong>بيئة عرض تقنية</strong> من Udeal لتجربة المساعد الصوتي، وليست الموقع الرسمي لمتجر نايس ون.<br />
-      للتسوق وإتمام الطلبات يُرجى زيارة الموقع الرسمي <a href="https://niceonesa.com" target="_blank" rel="noopener noreferrer">niceonesa.com</a>
+      هذه <strong>بيئة عرض تقنية</strong> من Udeal لتجربة المساعد الصوتي، وليست الموقع الرسمي لبيت الشاورما.<br />
+      للطلب وإتمام المشتريات يُرجى زيارة الموقع الرسمي <a href="https://order.shawarmahouse.com.sa" target="_blank" rel="noopener noreferrer">order.shawarmahouse.com.sa</a>
     </p>
 
     <div class="privacy-badge">
@@ -266,7 +266,7 @@ export function buildGateHtml(): string {
               if (nextPath && nextPath.charAt(0) === "/" && nextPath.charAt(1) !== "/") {
                 window.location.replace(nextPath);
               } else if (window.location.pathname === "/__auth/reenter") {
-                window.location.replace("/en");
+                window.location.replace("/");
               } else {
                 window.location.reload();
               }

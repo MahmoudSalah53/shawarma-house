@@ -112,7 +112,7 @@ export default function ExtensionBuilderPage() {
     <div className="dark bg-black min-h-screen">
       <div className="mx-auto flex max-w-prose flex-col py-8 px-4 text-zinc-400">
         <div className="mb-6 flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-white">Nice One Builder</h1>
+          <h1 className="text-2xl font-bold text-white">Shawarma House Builder</h1>
           <Link
             href="/"
             className="text-sm font-medium text-zinc-500 underline underline-offset-4 transition-colors hover:text-white"
@@ -164,8 +164,8 @@ export default function ExtensionBuilderPage() {
             className="w-full cursor-pointer rounded-lg bg-white px-4 py-3 font-semibold text-black transition-all hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {status === "building"
-              ? "Building Nice One…"
-              : "Build & Download Nice One"}
+              ? "Building Shawarma House…"
+              : "Build & Download Shawarma House"}
           </button>
         </div>
 

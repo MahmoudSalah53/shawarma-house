@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-APP_DIR="/home/ubuntu/projects/nice-one-frontend"
+APP_DIR="/home/ubuntu/projects/shawrma-sa"
 
 cd "$APP_DIR"
 
@@ -14,7 +14,6 @@ echo "⏳ Installing dependencies..."
 /usr/bin/pnpm run build
 
 echo "⏳ Restarting service..."
-sudo /usr/bin/systemctl restart nice-one-frontend
+sudo /usr/bin/systemctl restart shawrma-sa
 
 echo "✅ Deployment complete"
-

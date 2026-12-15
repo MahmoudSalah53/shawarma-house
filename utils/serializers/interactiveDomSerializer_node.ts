@@ -988,7 +988,7 @@ class InteractiveDomSerializer implements InteractiveDomSerializerInterface {
     if (typeof window !== "undefined") {
       try {
         const liveFrame = document.getElementById(
-          "niceone-live-frame",
+          "shawarma-live-frame",
         ) as HTMLIFrameElement | null;
         if (liveFrame) {
           const frameDoc =
@@ -1006,30 +1006,23 @@ class InteractiveDomSerializer implements InteractiveDomSerializerInterface {
             const sp = new URLSearchParams(frameLoc.search || "");
             sp.delete("__frame");
             const cleanSearch = sp.toString() ? `?${sp.toString()}` : "";
-            resolvedUrl = `https://niceonesa.com${frameLoc.pathname}${cleanSearch}${frameLoc.hash || ""}`;
+            resolvedUrl = `https://order.shawarmahouse.com.sa${frameLoc.pathname}${cleanSearch}${frameLoc.hash || ""}`;
           }
         }
       } catch {
         // Ignore cross-origin or access error
       }
 
-      const winWithUrl = window as unknown as { __niceoneCurrentUrl?: string };
-      if (!resolvedUrl && winWithUrl.__niceoneCurrentUrl) {
-        resolvedUrl = winWithUrl.__niceoneCurrentUrl;
+      const winWithUrl = window as unknown as { __shawarmaCurrentUrl?: string };
+      if (!resolvedUrl && winWithUrl.__shawarmaCurrentUrl) {
+        resolvedUrl = winWithUrl.__shawarmaCurrentUrl;
       }
 
       if (!resolvedUrl && window.location) {
         const sp = new URLSearchParams(window.location.search || "");
         sp.delete("__frame");
         const cleanSearch = sp.toString() ? `?${sp.toString()}` : "";
-        if (
-          window.location.pathname.startsWith("/ar") ||
-          window.location.pathname.startsWith("/en")
-        ) {
-          resolvedUrl = `https://niceonesa.com${window.location.pathname}${cleanSearch}${window.location.hash || ""}`;
-        } else {
-          resolvedUrl = window.location.href;
-        }
+        resolvedUrl = `https://order.shawarmahouse.com.sa${window.location.pathname}${cleanSearch}${window.location.hash || ""}`;
       }
     }
 

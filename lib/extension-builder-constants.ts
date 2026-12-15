@@ -3,8 +3,8 @@
  * Do not import Node-only code (fs, path, child_process, archiver) here.
  */
 
-export const NODE_EXTENSION_NAME = "Nice One";
+export const NODE_EXTENSION_NAME = "Shawarma House";
 export const NODE_EXTENSION_DIR = "node-extension";
 export const NODE_EXTENSION_ZIP_BASENAME = "node-extension";
 export const DEFAULT_EMBED_SERVER_URL = "http://localhost:3000";
-export const NODA_SITES_LABEL = "niceonesa.com";
+export const NODA_SITES_LABEL = "order.shawarmahouse.com.sa";

@@ -16,17 +16,18 @@ interface TriggerProps {
 const SVW_CSS = `
 /* Voice FAB — one element morphs from the face circle into the session pill */
 .svw-root {
-  --svw-accent: #c62828;
-  --svw-accent-hover: #b71c1c;
-  --svw-accent-soft: #fce8e8;
-  --svw-accent-ink: #c62828;
-  --svw-accent-glow: rgba(198, 40, 40, 0.35);
-  --svw-accent-pulse: rgba(198, 40, 40, 0.2);
+  --svw-accent: #f3611e;
+  --svw-accent-hover: #d94f10;
+  --svw-accent-bright: #ff7a3d;
+  --svw-accent-soft: #fff1e8;
+  --svw-accent-ink: #f3611e;
+  --svw-accent-glow: rgba(243, 97, 30, 0.36);
+  --svw-accent-pulse: rgba(243, 97, 30, 0.24);
   --svw-on-accent: #ffffff;
   --svw-logo-filter: none;
-  --svw-face-ring: rgba(255, 255, 255, 0.18);
-  --svw-fg0: #000000;
-  --svw-fg1: #3b3b3b;
+  --svw-face-ring: rgba(255, 255, 255, 0.22);
+  --svw-fg0: #1a1a1a;
+  --svw-fg1: #4a4a4a;
   --svw-circle: 60px;
   --svw-tease: 168px;
   --svw-tease-text: 110px;
@@ -139,14 +140,14 @@ const SVW_CSS = `
     90deg,
     var(--svw-accent-hover) 0%,
     var(--svw-accent) 55%,
-    var(--svw-accent) 100%
+    var(--svw-accent-bright) 100%
   );
   opacity: 1;
 }
 
 .svw-bg--open {
   background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.04);
+  border: 1px solid rgba(243, 97, 30, 0.14);
   opacity: 0;
 }
 
@@ -165,7 +166,7 @@ const SVW_CSS = `
   right: 0;
   z-index: 1;
   width: 4px;
-  background: linear-gradient(180deg, var(--svw-accent-hover), var(--svw-accent));
+  background: linear-gradient(180deg, var(--svw-accent-bright), var(--svw-accent));
   pointer-events: none;
   display: none;
 }
@@ -1212,8 +1213,8 @@ export function Trigger({
     [room, widgetState],
   );
 
-  const assistantName = "نورة";
-  const teaseLabel = "اسأل نورة";
+  const assistantName = "بيت الشاورما";
+  const teaseLabel = "اطلب الآن";
 
   let statusText = "";
   if (widgetState === "connecting") {

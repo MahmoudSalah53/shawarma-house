@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Nice One",
+  "name": "Shawarma House",
   "version": "2.2.0",
-  "description": "Voice agent embed for Nice One websites (niceonesa.com)",
+  "description": "Voice agent embed for Shawarma House (order.shawarmahouse.com.sa)",
   "permissions": [
     "storage",
     "activeTab",
@@ -13,8 +13,8 @@
     "declarativeNetRequestWithHostAccess"
   ],
   "host_permissions": [
-    "*://*.niceonesa.com/*",
-    "*://niceonesa.com/*",
+    "*://*.shawarmahouse.com.sa/*",
+    "*://order.shawarmahouse.com.sa/*",
     "http://localhost/*",
     "http://127.0.0.1/*",
     "https://*/*"
@@ -24,13 +24,13 @@
   },
   "content_scripts": [
     {
-      "matches": ["*://*.niceonesa.com/*", "*://niceonesa.com/*"],
+      "matches": ["*://*.shawarmahouse.com.sa/*", "*://order.shawarmahouse.com.sa/*"],
       "js": ["csp-remover.js"],
       "run_at": "document_start",
       "all_frames": true
     },
     {
-      "matches": ["*://*.niceonesa.com/*", "*://niceonesa.com/*"],
+      "matches": ["*://*.shawarmahouse.com.sa/*", "*://order.shawarmahouse.com.sa/*"],
       "js": ["content-script.js"],
       "run_at": "document_end",
       "all_frames": false
@@ -39,7 +39,7 @@
   "options_page": "options.html",
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Nice One"
+    "default_title": "Shawarma House"
   },
   "web_accessible_resources": [
     {
@@ -50,7 +50,7 @@
         "iframe-wrapper.js",
         "page-automation.js"
       ],
-      "matches": ["*://*.niceonesa.com/*", "*://niceonesa.com/*"]
+      "matches": ["*://*.shawarmahouse.com.sa/*", "*://order.shawarmahouse.com.sa/*"]
     }
   ],
   "declarative_net_request": {

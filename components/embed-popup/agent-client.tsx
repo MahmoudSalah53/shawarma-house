@@ -233,55 +233,6 @@ function AgentClient({ appConfig }: EmbedFixedAgentClientProps) {
   useRpcMethod({
     room,
     popupOpen,
-    methodName: "add_to_cart",
-    handler: rpcHandlers.add_to_cart,
-  });
-
-  useRpcMethod({
-    room,
-    popupOpen,
-    methodName: "add_to_favourites",
-    handler: rpcHandlers.add_to_favourites,
-  });
-
-  useRpcMethod({
-    room,
-    popupOpen,
-    methodName: "get_cart",
-    handler: rpcHandlers.get_cart,
-  });
-
-  useRpcMethod({
-    room,
-    popupOpen,
-    methodName: "get_favourites",
-    handler: rpcHandlers.get_favourites,
-  });
-
-  useRpcMethod({
-    room,
-    popupOpen,
-    methodName: "remove_from_cart",
-    handler: rpcHandlers.remove_from_cart,
-  });
-
-  useRpcMethod({
-    room,
-    popupOpen,
-    methodName: "remove_from_favourites",
-    handler: rpcHandlers.remove_from_favourites,
-  });
-
-  useRpcMethod({
-    room,
-    popupOpen,
-    methodName: "close_cart",
-    handler: rpcHandlers.close_cart,
-  });
-
-  useRpcMethod({
-    room,
-    popupOpen,
     methodName: "checkout",
     handler: rpcHandlers.checkout,
   });

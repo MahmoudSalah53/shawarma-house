@@ -10,12 +10,6 @@ import {
   setTripTypeAndDateISO,
   setPassengers,
 } from "@/utils/custom";
-import {
-  closeNiceOneCart,
-  executeNiceOneRpc,
-  isNiceOneHost,
-  type NiceOneRpcAction,
-} from "@/utils/niceone-client-api";
 
 const bookingStepDelay = (ms: number) =>
   new Promise<void>((r) => setTimeout(r, ms));
@@ -69,45 +63,6 @@ async function executeAction(
   // Normal mode - execute directly
   const success = normalModeExecutor();
   return { success, error: success ? undefined : `${action} failed` };
-}
-
-/**
- * Execute Nice One Cart/Wishlist RPC directly in the shopper's browser on niceonesa.com
- * (or forward to parent page when running inside an iframe).
- */
-async function runNiceOneClientRpc(
-  action: NiceOneRpcAction,
-  payload: Record<string, unknown>,
-): Promise<Record<string, unknown>> {
-  // 1. Direct Chrome Extension popup mode on niceonesa.com
-  if (isNiceOneHost()) {
-    return executeNiceOneRpc(action, payload);
-  }
-
-  // 2. Iframe mode (either Reverse Proxy /embed-popup or Extension iframe)
-  if (isIframeMode()) {
-    if (typeof window.__executeParentAction === "function") {
-      return window.__executeParentAction("niceone_rpc", {
-        rpcAction: action,
-        payload,
-      });
-    }
-    return { success: false, error: "Iframe bridge not available" };
-  }
-
-  // 3. Direct same-origin server mode (Reverse Proxy / rpctester)
-  const res = await fetch("/api/niceone-rpc", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-    body: JSON.stringify({ action, payload }),
-  });
-  const result = (await res.json()) as Record<string, unknown>;
-  if (result.success && typeof window !== "undefined") {
-    const win = window as unknown as { __niceoneRefreshStore?: () => void };
-    win.__niceoneRefreshStore?.();
-  }
-  return result;
 }
 
 export const rpcHandlers = {
@@ -809,157 +764,16 @@ export const rpcHandlers = {
     }
   },
 
-  add_to_cart: async (data: { payload?: string | unknown }) => {
-    const logPrefix = "[ADD TO CART RPC]";
-    console.log(`${logPrefix} 🔵 add_to_cart RPC handler called!`, data);
-
-    try {
-      const payload = (parsePayload(data) || {}) as Record<string, unknown>;
-      console.log(`${logPrefix} Parsed payload:`, payload);
-
-      const result = await runNiceOneClientRpc("add_to_cart", payload);
-      console.log(`${logPrefix} Client API result:`, result);
-      return JSON.stringify(result);
-    } catch (error) {
-      console.error(`${logPrefix} Error processing add_to_cart RPC:`, error);
-      return createErrorResponse(
-        error instanceof Error ? error.message : String(error),
-      );
-    }
-  },
-
-  add_to_favourites: async (data: { payload?: string | unknown }) => {
-    const logPrefix = "[ADD TO FAVOURITES RPC]";
-    console.log(`${logPrefix} 🔵 add_to_favourites RPC handler called!`, data);
-
-    try {
-      const payload = (parsePayload(data) || {}) as Record<string, unknown>;
-      console.log(`${logPrefix} Parsed payload:`, payload);
-
-      const result = await runNiceOneClientRpc("add_to_favourites", payload);
-      console.log(`${logPrefix} Client API result:`, result);
-      return JSON.stringify(result);
-    } catch (error) {
-      console.error(
-        `${logPrefix} Error processing add_to_favourites RPC:`,
-        error,
-      );
-      return createErrorResponse(
-        error instanceof Error ? error.message : String(error),
-      );
-    }
-  },
-
-  get_cart: async (data: { payload?: string | unknown }) => {
-    const logPrefix = "[GET CART RPC]";
-    console.log(`${logPrefix} 🔵 get_cart RPC handler called!`, data);
-
-    try {
-      const payload = (parsePayload(data) || {}) as Record<string, unknown>;
-      const result = await runNiceOneClientRpc("get_cart", payload);
-      console.log(`${logPrefix} Client API result:`, result);
-      return JSON.stringify(result);
-    } catch (error) {
-      console.error(`${logPrefix} Error processing get_cart RPC:`, error);
-      return createErrorResponse(
-        error instanceof Error ? error.message : String(error),
-      );
-    }
-  },
-
-  get_favourites: async (data: { payload?: string | unknown }) => {
-    const logPrefix = "[GET FAVOURITES RPC]";
-    console.log(`${logPrefix} 🔵 get_favourites RPC handler called!`, data);
-
-    try {
-      const payload = (parsePayload(data) || {}) as Record<string, unknown>;
-      const result = await runNiceOneClientRpc("get_favourites", payload);
-      console.log(`${logPrefix} Client API result:`, result);
-      return JSON.stringify(result);
-    } catch (error) {
-      console.error(`${logPrefix} Error processing get_favourites RPC:`, error);
-      return createErrorResponse(
-        error instanceof Error ? error.message : String(error),
-      );
-    }
-  },
-
-  remove_from_cart: async (data: { payload?: string | unknown }) => {
-    const logPrefix = "[REMOVE FROM CART RPC]";
-    console.log(`${logPrefix} 🔵 remove_from_cart RPC handler called!`, data);
-
-    try {
-      const payload = (parsePayload(data) || {}) as Record<string, unknown>;
-      const result = await runNiceOneClientRpc("remove_from_cart", payload);
-      console.log(`${logPrefix} Client API result:`, result);
-      return JSON.stringify(result);
-    } catch (error) {
-      console.error(
-        `${logPrefix} Error processing remove_from_cart RPC:`,
-        error,
-      );
-      return createErrorResponse(
-        error instanceof Error ? error.message : String(error),
-      );
-    }
-  },
-
-  remove_from_favourites: async (data: { payload?: string | unknown }) => {
-    const logPrefix = "[REMOVE FROM FAVOURITES RPC]";
-    console.log(
-      `${logPrefix} 🔵 remove_from_favourites RPC handler called!`,
-      data,
-    );
-
-    try {
-      const payload = (parsePayload(data) || {}) as Record<string, unknown>;
-      const result = await runNiceOneClientRpc(
-        "remove_from_favourites",
-        payload,
-      );
-      console.log(`${logPrefix} Client API result:`, result);
-      return JSON.stringify(result);
-    } catch (error) {
-      console.error(
-        `${logPrefix} Error processing remove_from_favourites RPC:`,
-        error,
-      );
-      return createErrorResponse(
-        error instanceof Error ? error.message : String(error),
-      );
-    }
-  },
-
-  close_cart: async (data: { payload?: string | unknown }) => {
-    const logPrefix = "[CLOSE CART RPC]";
-    console.log(`${logPrefix} 🔵 close_cart RPC handler called!`, data);
-
-    try {
-      await executeAction("close_cart", {}, () => closeNiceOneCart());
-
-      // Always send a fresh dom_elements snapshot after closing (even if already closed)
-      if (typeof window !== "undefined") {
-        setTimeout(() => {
-          window.dispatchEvent(new CustomEvent("force-dom-sync"));
-        }, 380);
-      }
-
-      return createSuccessResponse({});
-    } catch (error) {
-      console.error(`${logPrefix} Error processing close_cart RPC:`, error);
-      return createErrorResponse(
-        error instanceof Error ? error.message : String(error),
-      );
-    }
-  },
-
   checkout: async (data: { payload?: string | unknown }) => {
     const logPrefix = "[CHECKOUT RPC]";
-    console.log(`${logPrefix} 🔵 checkout RPC handler called (blocked in demo mode)`, data);
+    console.log(
+      `${logPrefix} 🔵 checkout RPC handler called (blocked in demo mode)`,
+      data,
+    );
     if (typeof window !== "undefined") {
       try {
         window.parent?.postMessage(
-          { type: "niceone-demo-checkout-blocked" },
+          { type: "shawarma-demo-checkout-blocked" },
           "*",
         );
       } catch {
@@ -967,7 +781,7 @@ export const rpcHandlers = {
       }
     }
     return createErrorResponse(
-      "This is a technical demo environment by Udeal. Real checkout is disabled — please visit https://niceonesa.com to complete orders.",
+      "This is a technical demo environment by Udeal. Real checkout is disabled — please visit https://order.shawarmahouse.com.sa to place real orders.",
     );
   },
 };

@@ -1,31 +1,7 @@
 import type { NextConfig } from "next";
 
-const NICEONE_CDN = "https://cdn.niceonesa.com";
-
 const nextConfig: NextConfig = {
-  /* config options here */
   devIndicators: false,
-  serverExternalPackages: ["ssh2"],
-  async rewrites() {
-    return {
-      beforeFiles: [],
-      afterFiles: [
-        {
-          source: "/web/:path*",
-          destination: `${NICEONE_CDN}/web/:path*`,
-        },
-        {
-          source: "/_nuxt/:path*",
-          destination: `${NICEONE_CDN}/web/assets_v3/_nuxt/:path*`,
-        },
-        {
-          source: "/images/:path*",
-          destination: `${NICEONE_CDN}/web/assets_v3/images/:path*`,
-        },
-      ],
-      fallback: [],
-    };
-  },
   async headers() {
     return [
       {
@@ -34,6 +10,24 @@ const nextConfig: NextConfig = {
           {
             key: "X-Robots-Tag",
             value: "noindex, nofollow, noarchive",
+          },
+        ],
+      },
+      {
+        source: "/page-automation.js",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-cache, no-store, must-revalidate",
+          },
+        ],
+      },
+      {
+        source: "/embed-popup.js",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-cache, no-store, must-revalidate",
           },
         ],
       },

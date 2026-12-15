@@ -13,13 +13,6 @@ import serializerInstance, {
 } from "./interactiveDomSerializer";
 import SiteAutomation from "./siteAutomation";
 import {
-  closeNiceOneCart,
-  executeNiceOneRpc,
-  isNiceOneHost,
-  refreshNiceOneStore,
-  type NiceOneRpcAction,
-} from "./niceone-client-api";
-import {
   selectStations,
   setTripTypeAndDateISO,
   setPassengers,
@@ -78,69 +71,6 @@ async function executeAction(
             lastErr === "Button is disabled"
               ? "Button is disabled"
               : "Element not found",
-        };
-      }
-
-      case "refresh_store": {
-        const win = window as unknown as {
-          __niceoneRefreshStore?: () => void;
-        };
-        if (typeof win.__niceoneRefreshStore === "function") {
-          win.__niceoneRefreshStore();
-        }
-        const refreshType =
-          data.type === "cart" || data.type === "wishlist" ? data.type : "all";
-        refreshNiceOneStore(refreshType);
-        return { success: true };
-      }
-
-      case "close_cart": {
-        closeNiceOneCart();
-        return { success: true };
-      }
-
-      case "niceone_rpc": {
-        const rpcAction = data.rpcAction as NiceOneRpcAction | undefined;
-        const rpcPayload =
-          data.payload && typeof data.payload === "object"
-            ? (data.payload as Record<string, unknown>)
-            : {};
-        if (!rpcAction) {
-          return { success: false, error: "Missing rpcAction" };
-        }
-
-        // On niceonesa.com (Chrome Extension), execute client-side directly
-        if (isNiceOneHost()) {
-          const rpcResult = await executeNiceOneRpc(rpcAction, rpcPayload);
-          return {
-            success: Boolean(rpcResult.success),
-            ...rpcResult,
-          };
-        }
-
-        // On Reverse Proxy host shell (/ar, /en), call same-origin /api/niceone-rpc
-        const res = await fetch("/api/niceone-rpc", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify({ action: rpcAction, payload: rpcPayload }),
-        });
-        const rpcResult = (await res.json()) as Record<string, unknown>;
-        if (
-          rpcResult.success &&
-          (rpcAction === "add_to_cart" ||
-            rpcAction === "remove_from_cart" ||
-            rpcAction === "add_to_favourites" ||
-            rpcAction === "remove_from_favourites")
-        ) {
-          const win = window as unknown as {
-            __niceoneRefreshStore?: () => void;
-          };
-          win.__niceoneRefreshStore?.();
-        }
-        return {
-          success: Boolean(rpcResult.success),
-          ...rpcResult,
         };
       }
 
@@ -705,9 +635,9 @@ function init(): void {
       scheduleIframeDOMSync(350);
     });
 
-    // Listen for niceone-frame-load updates with debouncing
+    // Listen for shawarma-frame-load updates with debouncing
     window.addEventListener("message", (event: MessageEvent) => {
-      if (event.data && event.data.type === "niceone-frame-load") {
+      if (event.data && event.data.type === "shawarma-frame-load") {
         scheduleIframeDOMSync(450, 1400);
       }
     });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
 import { CheckIcon, CopyIcon, HandPointingIcon } from "@phosphor-icons/react";
@@ -257,18 +258,18 @@ export default function Welcome() {
             Voice Agent Embed
           </h1>
           <div className="mt-1 flex items-center gap-3">
-            <a
+            <Link
               href="/extension-builder"
               className="text-fg2 hover:text-fgAccent focus:text-fgAccent text-sm font-medium transition-colors underline underline-offset-4"
             >
               Extension Builder
-            </a>
-            <a
+            </Link>
+            <Link
               href="/rpctester"
               className="text-fg2 hover:text-fgAccent focus:text-fgAccent text-sm font-medium transition-colors underline underline-offset-4"
             >
               RPC Tester
-            </a>
+            </Link>
             <div className="sr-only">Toggle theme:</div>
             <ThemeToggle
               className="w-auto"
