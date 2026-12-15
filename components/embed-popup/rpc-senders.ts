@@ -833,3 +833,133 @@ export async function sendCloseSessionRPC({
     // Don't throw - we'll still disconnect even if RPC fails
   }
 }
+
+/**
+ * Find the remote LiveKit agent participant (Khulood).
+ */
+function findAgentParticipant(room: Room) {
+  return Array.from(room.remoteParticipants.values()).find(
+    (p) => p.isAgent || String(p.kind) === "agent" || String(p.kind) === "4",
+  );
+}
+
+/**
+ * Khulood RPC v1: `shawarma.page_changed` (website -> agent)
+ */
+export async function sendShawarmaPageChangedRPC({
+  room,
+  route,
+  title,
+  rpcTimeout = 5000,
+}: {
+  room: Room;
+  route: string;
+  title?: string;
+  rpcTimeout?: number;
+}): Promise<{ ok: boolean; error?: string }> {
+  if (room.state !== "connected") {
+    return { ok: false, error: "Room not connected" };
+  }
+
+  const agentParticipant = findAgentParticipant(room);
+  if (!agentParticipant) {
+    console.log("[SHAWARMA.PAGE_CHANGED RPC] Agent not present yet, skipping");
+    return { ok: false, error: "Agent not found" };
+  }
+
+  const payloadObj: { route: string; title?: string } = {
+    route: String(route || "/"),
+    ...(title && title.trim() ? { title: title.trim() } : {}),
+  };
+
+  try {
+    console.log("[SHAWARMA.PAGE_CHANGED RPC] Sending:", payloadObj);
+    const rawResponse = await room.localParticipant.performRpc({
+      destinationIdentity: agentParticipant.identity,
+      method: "shawarma.page_changed",
+      payload: JSON.stringify(payloadObj),
+      responseTimeout: rpcTimeout,
+    });
+    try {
+      const parsed = JSON.parse(rawResponse) as {
+        ok?: boolean;
+        error?: string;
+      };
+      console.log("[SHAWARMA.PAGE_CHANGED RPC] Response:", parsed);
+      return {
+        ok: parsed.ok !== false,
+        ...(parsed.error ? { error: parsed.error } : {}),
+      };
+    } catch {
+      return { ok: true };
+    }
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error);
+    console.warn("[SHAWARMA.PAGE_CHANGED RPC] Failed:", msg);
+    return { ok: false, error: msg };
+  }
+}
+
+/**
+ * Khulood RPC v1: `shawarma.cart_changed` (website -> agent)
+ */
+export async function sendShawarmaCartChangedRPC({
+  room,
+  lines,
+  total_sar,
+  rpcTimeout = 5000,
+}: {
+  room: Room;
+  lines: Array<{
+    line_id: string | null;
+    item_id: number;
+    name: string;
+    quantity: number;
+    option_ids: number[];
+    line_total_sar: number;
+  }>;
+  total_sar: number;
+  rpcTimeout?: number;
+}): Promise<{ ok: boolean; error?: string }> {
+  if (room.state !== "connected") {
+    return { ok: false, error: "Room not connected" };
+  }
+
+  const agentParticipant = findAgentParticipant(room);
+  if (!agentParticipant) {
+    console.log("[SHAWARMA.CART_CHANGED RPC] Agent not present yet, skipping");
+    return { ok: false, error: "Agent not found" };
+  }
+
+  const payloadObj = {
+    lines: Array.isArray(lines) ? lines : [],
+    total_sar: Number(total_sar || 0),
+  };
+
+  try {
+    console.log("[SHAWARMA.CART_CHANGED RPC] Sending:", payloadObj);
+    const rawResponse = await room.localParticipant.performRpc({
+      destinationIdentity: agentParticipant.identity,
+      method: "shawarma.cart_changed",
+      payload: JSON.stringify(payloadObj),
+      responseTimeout: rpcTimeout,
+    });
+    try {
+      const parsed = JSON.parse(rawResponse) as {
+        ok?: boolean;
+        error?: string;
+      };
+      console.log("[SHAWARMA.CART_CHANGED RPC] Response:", parsed);
+      return {
+        ok: parsed.ok !== false,
+        ...(parsed.error ? { error: parsed.error } : {}),
+      };
+    } catch {
+      return { ok: true };
+    }
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error);
+    console.warn("[SHAWARMA.CART_CHANGED RPC] Failed:", msg);
+    return { ok: false, error: msg };
+  }
+}

@@ -14,7 +14,11 @@ import {
   setAddedOrRemovedCallback,
   setUrlChangeCallback,
 } from "@/utils/regenAndDiff";
-import { sendDOMElementsRPC } from "../../rpc-senders";
+import {
+  sendDOMElementsRPC,
+  sendShawarmaCartChangedRPC,
+  sendShawarmaPageChangedRPC,
+} from "../../rpc-senders";
 
 interface UseDOMChangeDetectionOptions {
   room: Room;
@@ -170,6 +174,75 @@ export function useDOMChangeDetection({
     window.addEventListener("force-dom-sync", handleForceDomSync);
     return () => {
       window.removeEventListener("force-dom-sync", handleForceDomSync);
+    };
+  }, [room, popupOpen]);
+
+  // Listen for visitor-initiated page changes forwarded from Host Shell -> send `shawarma.page_changed` RPC
+  useEffect(() => {
+    if (!popupOpen) return;
+
+    const handleKhuloodPageChanged = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{
+          route?: string;
+          title?: string;
+          lang?: "ar" | "en";
+        }>
+      ).detail;
+      if (!detail?.route || room.state !== "connected") return;
+
+      // Also keep participant attributes fresh
+      try {
+        room.localParticipant
+          .setAttributes({
+            ...(detail.lang ? { lang: detail.lang } : {}),
+            "page.route": detail.route,
+          })
+          .catch(() => {});
+      } catch {
+        // ignore
+      }
+
+      sendShawarmaPageChangedRPC({
+        room,
+        route: detail.route,
+        title: detail.title,
+      });
+    };
+
+    const handleKhuloodCartChanged = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{
+          lines?: Array<{
+            line_id: string | null;
+            item_id: number;
+            name: string;
+            quantity: number;
+            option_ids: number[];
+            line_total_sar: number;
+          }>;
+          total_sar?: number;
+        }>
+      ).detail;
+      if (!detail || room.state !== "connected") return;
+      sendShawarmaCartChangedRPC({
+        room,
+        lines: Array.isArray(detail.lines) ? detail.lines : [],
+        total_sar: Number(detail.total_sar || 0),
+      });
+    };
+
+    window.addEventListener("khulood-page-changed", handleKhuloodPageChanged);
+    window.addEventListener("khulood-cart-changed", handleKhuloodCartChanged);
+    return () => {
+      window.removeEventListener(
+        "khulood-page-changed",
+        handleKhuloodPageChanged,
+      );
+      window.removeEventListener(
+        "khulood-cart-changed",
+        handleKhuloodCartChanged,
+      );
     };
   }, [room, popupOpen]);
 }

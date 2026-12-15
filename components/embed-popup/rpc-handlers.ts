@@ -10,6 +10,16 @@ import {
   setTripTypeAndDateISO,
   setPassengers,
 } from "@/utils/custom";
+import {
+  KHULOOD_PAGE_ROUTES,
+  type KhuloodPageId,
+  type ShawarmaCartAddRequest,
+  type ShawarmaCartSnapshot,
+  type ShawarmaCartUpdateRequest,
+  type ShawarmaNavigateRequest,
+  type ShawarmaRpcReply,
+  type ShawarmaSearchRequest,
+} from "@/lib/khulood-rpc-types";
 
 const bookingStepDelay = (ms: number) =>
   new Promise<void>((r) => setTimeout(r, ms));
@@ -36,6 +46,20 @@ const createErrorResponse = (error: string) =>
 
 const createSuccessResponse = (data: Record<string, unknown>) =>
   JSON.stringify({ success: true, ...data });
+
+const createKhuloodReply = (
+  ok: boolean,
+  opts?: { error?: string; message?: string; cart?: ShawarmaCartSnapshot },
+): string => {
+  const reply: ShawarmaRpcReply = ok
+    ? { ok: true, ...(opts?.cart ? { cart: opts.cart } : {}) }
+    : {
+        ok: false,
+        error: opts?.error || "error",
+        ...(opts?.message ? { message: opts.message } : {}),
+      };
+  return JSON.stringify(reply);
+};
 
 /**
  * Check if running in iframe mode
@@ -66,6 +90,381 @@ async function executeAction(
 }
 
 export const rpcHandlers = {
+  /**
+   * Khulood RPC v1: `shawarma.navigate` (agent -> website)
+   */
+  shawarmaNavigate: async (data: { payload?: string | unknown }) => {
+    const logPrefix = "[SHAWARMA.NAVIGATE RPC]";
+    console.log(`${logPrefix} called`, data);
+
+    try {
+      const raw = parsePayload(data);
+      if (!raw || typeof raw !== "object") {
+        return createKhuloodReply(false, {
+          error: "invalid_payload",
+          message: "Invalid JSON payload",
+        });
+      }
+
+      const payload = raw as Partial<ShawarmaNavigateRequest>;
+      const kind = payload.kind || "page";
+      const lang = payload.lang === "en" ? "en" : "ar";
+      const page = payload.page ?? null;
+      let route = typeof payload.route === "string" ? payload.route.trim() : "";
+      const url = typeof payload.url === "string" ? payload.url.trim() : "";
+      const title =
+        typeof payload.title === "string" ? payload.title.trim() : "";
+
+      if (!route && kind === "page" && page && page in KHULOOD_PAGE_ROUTES) {
+        route = KHULOOD_PAGE_ROUTES[page as KhuloodPageId];
+      }
+      if (!route && kind === "category" && payload.category_id) {
+        route = `/menu/-${payload.category_id}`;
+      }
+      if (!route && url) {
+        try {
+          const parsed = new URL(url);
+          route = parsed.pathname + parsed.search + parsed.hash;
+        } catch {
+          // ignore
+        }
+      }
+
+      if (!route) {
+        return createKhuloodReply(false, {
+          error: "missing_route",
+          message: "Missing route or url",
+        });
+      }
+
+      const normalizedReq: Record<string, unknown> = {
+        v: payload.v ?? 1,
+        kind,
+        route,
+        url,
+        title,
+        lang,
+        page,
+        category_key: payload.category_key ?? null,
+        category_id: payload.category_id ?? null,
+        item_id: payload.item_id ?? null,
+      };
+
+      if (isIframeMode()) {
+        if (typeof window.__executeParentAction !== "function") {
+          return createKhuloodReply(false, {
+            error: "bridge_unavailable",
+            message: "Iframe bridge not available",
+          });
+        }
+        const res = await window.__executeParentAction(
+          "khulood_navigate",
+          normalizedReq,
+        );
+        const ok = res.ok === true || res.success === true;
+        return createKhuloodReply(ok, {
+          error: ok ? undefined : String(res.error || "navigation_failed"),
+          message: ok
+            ? undefined
+            : String(res.message || res.error || "Navigation failed"),
+        });
+      }
+
+      const win = window as unknown as {
+        __khuloodNavigate?: (
+          req: Record<string, unknown>,
+        ) => { ok: boolean; error?: string; message?: string };
+      };
+      if (typeof win.__khuloodNavigate === "function") {
+        const res = win.__khuloodNavigate(normalizedReq);
+        return createKhuloodReply(res?.ok === true, {
+          error: res?.error,
+          message: res?.message,
+        });
+      }
+
+      const ok = SiteAutomation.navigate(route);
+      return createKhuloodReply(ok, {
+        error: ok ? undefined : "navigation_failed",
+        message: ok ? undefined : "Navigation failed",
+      });
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      console.error(`${logPrefix} Error:`, error);
+      return createKhuloodReply(false, {
+        error: "exception",
+        message: msg,
+      });
+    }
+  },
+
+  /**
+   * Khulood RPC v1: `shawarma.search` (agent -> website)
+   */
+  shawarmaSearch: async (data: { payload?: string | unknown }) => {
+    const logPrefix = "[SHAWARMA.SEARCH RPC]";
+    console.log(`${logPrefix} called`, data);
+
+    try {
+      const raw = parsePayload(data);
+      if (!raw || typeof raw !== "object") {
+        return createKhuloodReply(false, {
+          error: "invalid_payload",
+          message: "Invalid JSON payload",
+        });
+      }
+
+      const payload = raw as Partial<ShawarmaSearchRequest>;
+      const query =
+        typeof payload.query === "string" ? payload.query.trim() : "";
+      const results = Array.isArray(payload.results) ? payload.results : [];
+      const route =
+        typeof payload.route === "string" && payload.route.trim()
+          ? payload.route.trim()
+          : `/search?q=${encodeURIComponent(query)}`;
+      const lang = payload.lang === "en" ? "en" : "ar";
+
+      const normalizedReq: Record<string, unknown> = {
+        v: payload.v ?? 1,
+        query,
+        route,
+        url: payload.url || "",
+        lang,
+        results,
+      };
+
+      if (isIframeMode()) {
+        if (typeof window.__executeParentAction !== "function") {
+          return createKhuloodReply(false, {
+            error: "bridge_unavailable",
+            message: "Iframe bridge not available",
+          });
+        }
+        const res = await window.__executeParentAction(
+          "khulood_search",
+          normalizedReq,
+        );
+        const ok = res.ok === true || res.success === true;
+        return createKhuloodReply(ok, {
+          error: ok ? undefined : String(res.error || "search_failed"),
+          message: ok
+            ? undefined
+            : String(res.message || res.error || "Search failed"),
+        });
+      }
+
+      const win = window as unknown as {
+        __khuloodSearch?: (
+          req: Record<string, unknown>,
+        ) => { ok: boolean; error?: string; message?: string };
+      };
+      if (typeof win.__khuloodSearch === "function") {
+        const res = win.__khuloodSearch(normalizedReq);
+        return createKhuloodReply(res?.ok === true, {
+          error: res?.error,
+          message: res?.message,
+        });
+      }
+
+      const ok = SiteAutomation.navigate(route);
+      return createKhuloodReply(ok, {
+        error: ok ? undefined : "search_failed",
+      });
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      console.error(`${logPrefix} Error:`, error);
+      return createKhuloodReply(false, {
+        error: "exception",
+        message: msg,
+      });
+    }
+  },
+
+  /**
+   * Khulood RPC v1: `shawarma.cart.add` (agent -> website)
+   */
+  shawarmaCartAdd: async (data: { payload?: string | unknown }) => {
+    const logPrefix = "[SHAWARMA.CART.ADD RPC]";
+    console.log(`${logPrefix} called`, data);
+
+    try {
+      const raw = parsePayload(data);
+      if (!raw || typeof raw !== "object") {
+        return createKhuloodReply(false, {
+          error: "invalid_payload",
+          message: "Invalid JSON payload",
+        });
+      }
+
+      const payload = raw as Partial<ShawarmaCartAddRequest>;
+      if (!payload.item_id) {
+        return createKhuloodReply(false, {
+          error: "missing_item_id",
+          message: "item_id is required",
+        });
+      }
+
+      const normalizedReq: Record<string, unknown> = {
+        v: payload.v ?? 1,
+        line_id: payload.line_id || `L-${Date.now()}`,
+        item_id: Number(payload.item_id),
+        item_name: payload.item_name || "",
+        quantity: Math.max(1, Number(payload.quantity ?? 1)),
+        modifiers: Array.isArray(payload.modifiers) ? payload.modifiers : [],
+        notes: payload.notes ?? null,
+        unit_price_sar: payload.unit_price_sar,
+        line_total_sar: payload.line_total_sar,
+        route: payload.route || "",
+        lang: payload.lang === "en" ? "en" : "ar",
+      };
+
+      if (isIframeMode()) {
+        if (typeof window.__executeParentAction !== "function") {
+          return createKhuloodReply(false, {
+            error: "bridge_unavailable",
+            message: "Iframe bridge not available",
+          });
+        }
+        const res = await window.__executeParentAction(
+          "khulood_cart_add",
+          normalizedReq,
+        );
+        const ok = res.ok === true || res.success === true;
+        return createKhuloodReply(ok, {
+          cart: res.cart as ShawarmaCartSnapshot | undefined,
+          error: ok ? undefined : String(res.error || "cart_add_failed"),
+          message: ok
+            ? undefined
+            : String(res.message || res.error || "Failed to add item to cart"),
+        });
+      }
+
+      const win = window as unknown as {
+        __khuloodCartAdd?: (
+          req: Record<string, unknown>,
+        ) => {
+          ok: boolean;
+          cart?: ShawarmaCartSnapshot;
+          error?: string;
+          message?: string;
+        };
+      };
+      if (typeof win.__khuloodCartAdd === "function") {
+        const res = win.__khuloodCartAdd(normalizedReq);
+        return createKhuloodReply(res?.ok === true, {
+          cart: res?.cart,
+          error: res?.error,
+          message: res?.message,
+        });
+      }
+
+      return createKhuloodReply(false, {
+        error: "cart_unavailable",
+        message: "Cart bridge not available",
+      });
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      console.error(`${logPrefix} Error:`, error);
+      return createKhuloodReply(false, {
+        error: "exception",
+        message: msg,
+      });
+    }
+  },
+
+  /**
+   * Khulood RPC v1: `shawarma.cart.update` (agent -> website)
+   */
+  shawarmaCartUpdate: async (data: { payload?: string | unknown }) => {
+    const logPrefix = "[SHAWARMA.CART.UPDATE RPC]";
+    console.log(`${logPrefix} called`, data);
+
+    try {
+      const raw = parsePayload(data);
+      if (!raw || typeof raw !== "object") {
+        return createKhuloodReply(false, {
+          error: "invalid_payload",
+          message: "Invalid JSON payload",
+        });
+      }
+
+      const payload = raw as Partial<ShawarmaCartUpdateRequest>;
+      if (!payload.line_id && !payload.item_id) {
+        return createKhuloodReply(false, {
+          error: "missing_line_id",
+          message: "line_id or item_id is required",
+        });
+      }
+
+      const quantity = Number(payload.quantity);
+      if (!Number.isFinite(quantity) || quantity < 0) {
+        return createKhuloodReply(false, {
+          error: "invalid_quantity",
+          message: "quantity must be a non-negative number",
+        });
+      }
+
+      const normalizedReq: Record<string, unknown> = {
+        v: payload.v ?? 1,
+        line_id: payload.line_id || "",
+        item_id: payload.item_id ? Number(payload.item_id) : undefined,
+        quantity,
+      };
+
+      if (isIframeMode()) {
+        if (typeof window.__executeParentAction !== "function") {
+          return createKhuloodReply(false, {
+            error: "bridge_unavailable",
+            message: "Iframe bridge not available",
+          });
+        }
+        const res = await window.__executeParentAction(
+          "khulood_cart_update",
+          normalizedReq,
+        );
+        const ok = res.ok === true || res.success === true;
+        return createKhuloodReply(ok, {
+          cart: res.cart as ShawarmaCartSnapshot | undefined,
+          error: ok ? undefined : String(res.error || "cart_update_failed"),
+          message: ok
+            ? undefined
+            : String(res.message || res.error || "Failed to update cart"),
+        });
+      }
+
+      const win = window as unknown as {
+        __khuloodCartUpdate?: (
+          req: Record<string, unknown>,
+        ) => {
+          ok: boolean;
+          cart?: ShawarmaCartSnapshot;
+          error?: string;
+          message?: string;
+        };
+      };
+      if (typeof win.__khuloodCartUpdate === "function") {
+        const res = win.__khuloodCartUpdate(normalizedReq);
+        return createKhuloodReply(res?.ok === true, {
+          cart: res?.cart,
+          error: res?.error,
+          message: res?.message,
+        });
+      }
+
+      return createKhuloodReply(false, {
+        error: "cart_unavailable",
+        message: "Cart bridge not available",
+      });
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      console.error(`${logPrefix} Error:`, error);
+      return createKhuloodReply(false, {
+        error: "exception",
+        message: msg,
+      });
+    }
+  },
+
   navigate: async (data: { payload?: string | unknown }) => {
     const logPrefix = "[NAVIGATION RPC]";
     console.log(`${logPrefix} 🔵 navigate RPC method handler called!`);

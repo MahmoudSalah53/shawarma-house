@@ -9,7 +9,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import { Room, setLogLevel } from "livekit-client";
+import { Room, RoomEvent, setLogLevel } from "livekit-client";
 
 if (typeof window !== "undefined") {
   setLogLevel("error");
@@ -145,7 +145,78 @@ function AgentClient({ appConfig }: EmbedFixedAgentClientProps) {
     setError,
   });
 
-  // Register RPC methods
+  // Publish visitor attributes (`lang`, `page.route`) when connected so Khulood knows context immediately
+  useEffect(() => {
+    const syncAttributes = () => {
+      if (room.state !== "connected") return;
+      try {
+        const win = window as unknown as {
+          __iframeDOMData?: { url?: string | null } | null;
+          __khuloodLang?: "ar" | "en";
+          __khuloodRoute?: string;
+        };
+        let route = win.__khuloodRoute || "/";
+        if (!win.__khuloodRoute && win.__iframeDOMData?.url) {
+          try {
+            const parsed = new URL(win.__iframeDOMData.url);
+            route = parsed.pathname + parsed.search;
+          } catch {
+            // keep default
+          }
+        } else if (!win.__khuloodRoute && typeof window !== "undefined") {
+          route = window.location.pathname || "/";
+        }
+        const lang = win.__khuloodLang === "en" ? "en" : "ar";
+        room.localParticipant
+          .setAttributes({
+            lang,
+            "page.route": route,
+          })
+          .catch(() => {});
+      } catch {
+        // ignore attribute sync errors
+      }
+    };
+
+    if (room.state === "connected") {
+      syncAttributes();
+    }
+    room.on(RoomEvent.Connected, syncAttributes);
+    return () => {
+      room.off(RoomEvent.Connected, syncAttributes);
+    };
+  }, [room]);
+
+  // Register Khulood v1 RPC methods
+  useRpcMethod({
+    room,
+    popupOpen,
+    methodName: "shawarma.navigate",
+    handler: rpcHandlers.shawarmaNavigate,
+  });
+
+  useRpcMethod({
+    room,
+    popupOpen,
+    methodName: "shawarma.search",
+    handler: rpcHandlers.shawarmaSearch,
+  });
+
+  useRpcMethod({
+    room,
+    popupOpen,
+    methodName: "shawarma.cart.add",
+    handler: rpcHandlers.shawarmaCartAdd,
+  });
+
+  useRpcMethod({
+    room,
+    popupOpen,
+    methodName: "shawarma.cart.update",
+    handler: rpcHandlers.shawarmaCartUpdate,
+  });
+
+  // Register general DOM automation RPC methods
   useRpcMethod({
     room,
     popupOpen,

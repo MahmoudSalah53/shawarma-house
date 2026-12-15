@@ -114,6 +114,124 @@ async function executeAction(
         return { success: false, error: "No URL provided" };
       }
 
+      case "khulood_navigate": {
+        const win = window as unknown as {
+          __khuloodNavigate?: (
+            req: Record<string, unknown>,
+          ) => { ok: boolean; error?: string; message?: string };
+        };
+        if (typeof win.__khuloodNavigate === "function") {
+          const res = win.__khuloodNavigate(data);
+          const ok = res?.ok === true;
+          return {
+            success: ok,
+            ok,
+            ...(!ok && res?.error ? { error: res.error } : {}),
+            ...(!ok && res?.message ? { message: res.message } : {}),
+          };
+        }
+        const target = String(data.route || data.url || "").trim();
+        if (!target) {
+          return {
+            success: false,
+            ok: false,
+            error: "missing_route",
+            message: "Missing route or url",
+          };
+        }
+        const ok = SiteAutomation.navigate(target);
+        return {
+          success: ok,
+          ok,
+          ...(!ok ? { error: "navigation_failed" } : {}),
+        };
+      }
+
+      case "khulood_search": {
+        const win = window as unknown as {
+          __khuloodSearch?: (
+            req: Record<string, unknown>,
+          ) => { ok: boolean; error?: string; message?: string };
+        };
+        if (typeof win.__khuloodSearch === "function") {
+          const res = win.__khuloodSearch(data);
+          const ok = res?.ok === true;
+          return {
+            success: ok,
+            ok,
+            ...(!ok && res?.error ? { error: res.error } : {}),
+            ...(!ok && res?.message ? { message: res.message } : {}),
+          };
+        }
+        const route = String(data.route || "/search").trim();
+        const ok = SiteAutomation.navigate(route);
+        return {
+          success: ok,
+          ok,
+          ...(!ok ? { error: "search_failed" } : {}),
+        };
+      }
+
+      case "khulood_cart_add": {
+        const win = window as unknown as {
+          __khuloodCartAdd?: (
+            req: Record<string, unknown>,
+          ) => {
+            ok: boolean;
+            cart?: unknown;
+            error?: string;
+            message?: string;
+          };
+        };
+        if (typeof win.__khuloodCartAdd === "function") {
+          const res = win.__khuloodCartAdd(data);
+          const ok = res?.ok === true;
+          return {
+            success: ok,
+            ok,
+            ...(res?.cart ? { cart: res.cart } : {}),
+            ...(!ok && res?.error ? { error: res.error } : {}),
+            ...(!ok && res?.message ? { message: res.message } : {}),
+          };
+        }
+        return {
+          success: false,
+          ok: false,
+          error: "cart_unavailable",
+          message: "Host cart bridge not available",
+        };
+      }
+
+      case "khulood_cart_update": {
+        const win = window as unknown as {
+          __khuloodCartUpdate?: (
+            req: Record<string, unknown>,
+          ) => {
+            ok: boolean;
+            cart?: unknown;
+            error?: string;
+            message?: string;
+          };
+        };
+        if (typeof win.__khuloodCartUpdate === "function") {
+          const res = win.__khuloodCartUpdate(data);
+          const ok = res?.ok === true;
+          return {
+            success: ok,
+            ok,
+            ...(res?.cart ? { cart: res.cart } : {}),
+            ...(!ok && res?.error ? { error: res.error } : {}),
+            ...(!ok && res?.message ? { message: res.message } : {}),
+          };
+        }
+        return {
+          success: false,
+          ok: false,
+          error: "cart_unavailable",
+          message: "Host cart bridge not available",
+        };
+      }
+
       case "open_mat_select": {
         const success = SiteAutomation.open_mat_select(data.jsId as string);
         return { success, error: success ? undefined : "Element not found" };
@@ -635,10 +753,64 @@ function init(): void {
       scheduleIframeDOMSync(350);
     });
 
-    // Listen for shawarma-frame-load updates with debouncing
+    // Listen for shawarma-frame-load and shawarma-cart-changed updates
+    let lastReportedKhuloodRoute = "";
     window.addEventListener("message", (event: MessageEvent) => {
-      if (event.data && event.data.type === "shawarma-frame-load") {
+      if (!event.data || !event.data.type) return;
+
+      if (event.data.type === "shawarma-frame-load") {
         scheduleIframeDOMSync(450, 1400);
+
+        const nextPath = String(event.data.path || "/");
+        const nextSearch = String(event.data.search || "");
+        const fullRoute = nextPath + nextSearch;
+        const nextTitle = event.data.title ? String(event.data.title) : "";
+        const nextLang =
+          event.data.lang === "en" || event.data.lang === "ar"
+            ? event.data.lang
+            : undefined;
+
+        const lastAgentNav = (
+          window as unknown as {
+            __khuloodLastAgentNav?: { route?: string; at?: number };
+          }
+        ).__khuloodLastAgentNav;
+        const isEchoFromAgent =
+          Boolean(lastAgentNav?.route) &&
+          (lastAgentNav?.route === fullRoute ||
+            lastAgentNav?.route === nextPath) &&
+          Date.now() - (lastAgentNav?.at || 0) < 2500;
+
+        if (
+          iframeWindow &&
+          fullRoute !== lastReportedKhuloodRoute &&
+          !isEchoFromAgent
+        ) {
+          lastReportedKhuloodRoute = fullRoute;
+          iframeWindow.postMessage(
+            {
+              type: "lk-page-changed",
+              route: fullRoute,
+              title: nextTitle,
+              lang: nextLang,
+            },
+            "*",
+          );
+        } else if (isEchoFromAgent) {
+          lastReportedKhuloodRoute = fullRoute;
+        }
+      }
+
+      if (event.data.type === "shawarma-cart-changed" && event.data.cart) {
+        if (iframeWindow) {
+          iframeWindow.postMessage(
+            {
+              type: "lk-cart-changed",
+              cart: event.data.cart,
+            },
+            "*",
+          );
+        }
       }
     });
 

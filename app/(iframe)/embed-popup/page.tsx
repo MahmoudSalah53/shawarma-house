@@ -120,13 +120,19 @@ export default function EmbedPopupPage() {
         // Send request to parent
         notifyParent("lk-execute-action", { action, data, requestId });
 
-        // Timeout after 10 seconds
+        // Keep Khulood v1 RPC actions within her 5s RPC response timeout
+        const timeoutMs = action.startsWith("khulood_") ? 4200 : 10000;
         setTimeout(() => {
           if (pendingActionsRef.current.has(requestId)) {
             pendingActionsRef.current.delete(requestId);
-            resolve({ success: false, error: "Action timed out" });
+            resolve({
+              success: false,
+              ok: false,
+              error: "timeout",
+              message: "Action timed out",
+            });
           }
-        }, 10000);
+        }, timeoutMs);
       });
     };
 
@@ -230,6 +236,39 @@ export default function EmbedPopupPage() {
             console.error("[Embed Popup] Error in change callback:", e);
           }
         });
+      }
+
+      // Handle visitor-initiated page changes from parent (for shawarma.page_changed RPC)
+      if (event.data.type === "lk-page-changed" && event.data.route) {
+        const win = window as unknown as {
+          __khuloodLang?: "ar" | "en";
+          __khuloodRoute?: string;
+        };
+        win.__khuloodRoute = String(event.data.route);
+        if (event.data.lang === "ar" || event.data.lang === "en") {
+          win.__khuloodLang = event.data.lang;
+        }
+        window.dispatchEvent(
+          new CustomEvent("khulood-page-changed", {
+            detail: {
+              route: String(event.data.route),
+              title: event.data.title ? String(event.data.title) : undefined,
+              lang:
+                event.data.lang === "ar" || event.data.lang === "en"
+                  ? event.data.lang
+                  : undefined,
+            },
+          }),
+        );
+      }
+
+      // Handle visitor-initiated cart changes from parent (for shawarma.cart_changed RPC)
+      if (event.data.type === "lk-cart-changed" && event.data.cart) {
+        window.dispatchEvent(
+          new CustomEvent("khulood-cart-changed", {
+            detail: event.data.cart,
+          }),
+        );
       }
 
       // Handle action result from parent

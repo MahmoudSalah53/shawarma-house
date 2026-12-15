@@ -48,7 +48,10 @@ export async function POST(req: Request) {
 
     // Parse agent configuration from request body
     const body = await req.json();
-    const agentName: string = body?.room_config?.agents?.[0]?.agent_name;
+    const agentName: string | undefined =
+      body?.room_config?.agents?.[0]?.agent_name ||
+      process.env.AGENT_NAME?.trim() ||
+      undefined;
     const existingRoomName: string | undefined = body?.room_name;
     const serializerVersion: string | undefined = body?.serializer_version;
 

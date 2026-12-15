@@ -264,6 +264,146 @@ function buildHostShellHtml(
       background: rgba(255, 255, 255, 0.1);
       color: #ffffff;
     }
+    /* Khulood floating toast & search results drawer (Shawarma House orange theme) */
+    #khulood-toast {
+      position: fixed;
+      top: calc(var(--ep-bar-h) + 12px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 2147483644;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: #f3611e;
+      color: #ffffff;
+      font-family: "Cairo", system-ui, -apple-system, "Segoe UI", Tahoma, Roboto, sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 10px 28px rgba(243, 97, 30, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .22s ease, transform .22s ease;
+      max-width: 90vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #khulood-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    #khulood-search-overlay {
+      position: fixed;
+      inset: 0;
+      top: var(--ep-bar-h);
+      z-index: 2147483645;
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 20px 16px;
+      background: rgba(15, 23, 42, 0.48);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      font-family: "Cairo", system-ui, -apple-system, "Segoe UI", Tahoma, Roboto, sans-serif;
+      box-sizing: border-box;
+      overflow-y: auto;
+    }
+    #khulood-search-overlay.open {
+      display: flex;
+    }
+    #khulood-search-panel {
+      width: 100%;
+      max-width: 680px;
+      max-height: calc(100vh - var(--ep-bar-h) - 108px);
+      background: #ffffff;
+      border-radius: 16px;
+      border: 1px solid rgba(243, 97, 30, 0.18);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.24);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .kh-search-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: linear-gradient(90deg, #d94f10 0%, #f3611e 60%, #ff7a3d 100%);
+      color: #ffffff;
+    }
+    .kh-search-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .kh-search-close {
+      width: 32px;
+      height: 32px;
+      border: 0;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .kh-search-close:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+    #khulood-search-list {
+      padding: 12px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 10px;
+    }
+    .kh-search-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid #f1f5f9;
+      background: #ffffff;
+      cursor: pointer;
+      text-align: start;
+      transition: border-color .15s, box-shadow .15s, transform .15s;
+    }
+    .kh-search-card:hover {
+      border-color: #f3611e;
+      box-shadow: 0 6px 18px rgba(243, 97, 30, 0.14);
+      transform: translateY(-1px);
+    }
+    .kh-search-img {
+      width: 60px;
+      height: 60px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: #fff1e8;
+      flex: 0 0 60px;
+    }
+    .kh-search-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .kh-search-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin: 0 0 4px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .kh-search-price {
+      font-size: 13px;
+      font-weight: 700;
+      color: #f3611e;
+      margin: 0;
+    }
   </style>
 </head>
 <body>
@@ -278,6 +418,18 @@ function buildHostShellHtml(
     src="about:blank"
     allow="fullscreen *; geolocation *; autoplay *; clipboard-write *"
   ></iframe>
+
+  <div id="khulood-toast" role="status" aria-live="polite"></div>
+
+  <div id="khulood-search-overlay" role="dialog" aria-modal="true" aria-labelledby="khulood-search-title">
+    <div id="khulood-search-panel">
+      <div class="kh-search-header">
+        <h2 class="kh-search-title" id="khulood-search-title"></h2>
+        <button type="button" class="kh-search-close" id="khulood-search-close" aria-label="Close">&times;</button>
+      </div>
+      <div id="khulood-search-list"></div>
+    </div>
+  </div>
 
   <div id="eracoda-demo-checkout-overlay" role="dialog" aria-modal="true" aria-labelledby="eracoda-demo-checkout-title">
     <div id="eracoda-demo-checkout-card">
@@ -493,6 +645,255 @@ function buildHostShellHtml(
       // Backward-compatible navigation aliases
       window.__niceoneLiveNavigate = window.__shawarmaLiveNavigate;
       window.__alawalyLiveNavigate = window.__shawarmaLiveNavigate;
+
+      // Khulood v1 RPC Host Shell bridge
+      var khToast = document.getElementById("khulood-toast");
+      var khToastTimer = null;
+      var khSearchOverlay = document.getElementById("khulood-search-overlay");
+      var khSearchPanel = document.getElementById("khulood-search-panel");
+      var khSearchTitle = document.getElementById("khulood-search-title");
+      var khSearchList = document.getElementById("khulood-search-list");
+      var khSearchClose = document.getElementById("khulood-search-close");
+
+      function showKhuloodToast(text, lang) {
+        if (!khToast || !text) return;
+        khToast.setAttribute("dir", lang === "en" ? "ltr" : "rtl");
+        khToast.textContent = text;
+        khToast.classList.add("show");
+        if (khToastTimer) clearTimeout(khToastTimer);
+        khToastTimer = setTimeout(function () {
+          khToast.classList.remove("show");
+        }, 2800);
+      }
+
+      function closeKhuloodSearch() {
+        if (khSearchOverlay) khSearchOverlay.classList.remove("open");
+      }
+
+      if (khSearchClose) khSearchClose.addEventListener("click", closeKhuloodSearch);
+      if (khSearchOverlay) {
+        khSearchOverlay.addEventListener("click", function (ev) {
+          if (ev.target === khSearchOverlay) closeKhuloodSearch();
+        });
+      }
+      window.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape") closeKhuloodSearch();
+      });
+
+      window.__khuloodLastAgentNav = { route: "", at: 0 };
+
+      window.__khuloodNavigate = function (req) {
+        try {
+          if (!req || typeof req !== "object") {
+            return { ok: false, error: "invalid_payload", message: "Invalid payload" };
+          }
+          closeKhuloodSearch();
+
+          var kind = String(req.kind || "page").toLowerCase();
+          var page = req.page ? String(req.page).toLowerCase() : "";
+          var lang = req.lang === "en" ? "en" : currentLang || "ar";
+          var title = String(req.title || "").trim();
+          var targetRoute = String(req.route || "").trim();
+          if (!targetRoute && req.url) {
+            try {
+              var u = new URL(String(req.url), window.location.origin);
+              targetRoute = u.pathname + u.search + u.hash;
+            } catch (e) {}
+          }
+
+          // Special handling: opening cart opens Shawarma House's live cart drawer cleanly
+          if (kind === "page" && page === "cart") {
+            window.__khuloodLastAgentNav = { route: "/checkout", at: Date.now() };
+            var opened = false;
+            try {
+              if (
+                frame &&
+                frame.contentWindow &&
+                typeof frame.contentWindow.__khuloodOpenCart === "function"
+              ) {
+                opened = frame.contentWindow.__khuloodOpenCart();
+              }
+            } catch (e) {}
+            if (opened) {
+              showKhuloodToast(lang === "en" ? "Opened your cart" : "تم فتح السلة", lang);
+              return { ok: true };
+            }
+            window.__showEraCodaCheckoutModal(lang);
+            return { ok: true };
+          }
+
+          if (!targetRoute) {
+            return { ok: false, error: "missing_route", message: "Missing route" };
+          }
+
+          var cleanRoute = targetRoute.split("#")[0] || "/";
+          window.__khuloodLastAgentNav = { route: cleanRoute, at: Date.now() };
+
+          var navOk = window.__shawarmaLiveNavigate(targetRoute);
+          if (!navOk) {
+            return { ok: false, error: "navigation_failed", message: "Navigation rejected" };
+          }
+          if (title) {
+            showKhuloodToast(title, lang);
+          }
+          return { ok: true };
+        } catch (err) {
+          return {
+            ok: false,
+            error: "exception",
+            message: err && err.message ? err.message : String(err),
+          };
+        }
+      };
+
+      window.__khuloodSearch = function (req) {
+        try {
+          if (!req || typeof req !== "object") {
+            return { ok: false, error: "invalid_payload", message: "Invalid payload" };
+          }
+          var query = String(req.query || "").trim();
+          var lang = req.lang === "en" ? "en" : currentLang || "ar";
+          var results = Array.isArray(req.results) ? req.results : [];
+
+          if (results.length > 0 && khSearchOverlay && khSearchList && khSearchTitle) {
+            if (khSearchPanel) {
+              khSearchPanel.setAttribute("dir", lang === "en" ? "ltr" : "rtl");
+            }
+            khSearchTitle.textContent =
+              lang === "en"
+                ? 'Search results for "' + query + '" (' + results.length + ")"
+                : 'نتائج البحث عن «' + query + "» (" + results.length + ")";
+            khSearchList.innerHTML = "";
+
+            for (var i = 0; i < results.length; i++) {
+              (function (item) {
+                var card = document.createElement("button");
+                card.type = "button";
+                card.className = "kh-search-card";
+
+                var img = document.createElement("img");
+                img.className = "kh-search-img";
+                img.alt = "";
+                img.src =
+                  item.image_url ||
+                  "https://s3.eu-west-1.amazonaws.com/cdn.getsolo.io/1716990934665733d63776b_shw_logo.png";
+
+                var info = document.createElement("div");
+                info.className = "kh-search-info";
+
+                var nameEl = document.createElement("p");
+                nameEl.className = "kh-search-name";
+                nameEl.textContent =
+                  lang === "en"
+                    ? item.name_en || item.name || ""
+                    : item.name || item.name_en || "";
+
+                var priceEl = document.createElement("p");
+                priceEl.className = "kh-search-price";
+                priceEl.textContent =
+                  (item.price_sar != null ? Number(item.price_sar).toFixed(2) : "0.00") +
+                  (lang === "en" ? " SAR" : " ر.س");
+
+                info.appendChild(nameEl);
+                info.appendChild(priceEl);
+                card.appendChild(img);
+                card.appendChild(info);
+
+                card.addEventListener("click", function () {
+                  closeKhuloodSearch();
+                  if (item.route) {
+                    window.__shawarmaLiveNavigate(item.route);
+                  }
+                });
+
+                khSearchList.appendChild(card);
+              })(results[i]);
+            }
+
+            khSearchOverlay.classList.add("open");
+            return { ok: true };
+          }
+
+          closeKhuloodSearch();
+          var searchRoute = String(req.route || "/search?q=" + encodeURIComponent(query));
+          window.__khuloodLastAgentNav = { route: searchRoute, at: Date.now() };
+          var ok = window.__shawarmaLiveNavigate(searchRoute);
+          return ok
+            ? { ok: true }
+            : { ok: false, error: "search_failed", message: "Could not navigate to search" };
+        } catch (err) {
+          return {
+            ok: false,
+            error: "exception",
+            message: err && err.message ? err.message : String(err),
+          };
+        }
+      };
+
+      window.__khuloodCartAdd = function (req) {
+        try {
+          closeKhuloodSearch();
+          if (
+            !frame ||
+            !frame.contentWindow ||
+            typeof frame.contentWindow.__khuloodCartAdd !== "function"
+          ) {
+            return { ok: false, error: "frame_not_ready", message: "Store frame not ready" };
+          }
+          var res = frame.contentWindow.__khuloodCartAdd(req);
+          if (res && res.ok) {
+            var lang = req && req.lang === "en" ? "en" : currentLang || "ar";
+            var itemLabel = (req && req.item_name) || "";
+            showKhuloodToast(
+              lang === "en"
+                ? "Added to cart: " + itemLabel
+                : "تمت الإضافة للسلة: " + itemLabel,
+              lang,
+            );
+          }
+          return res || { ok: false, error: "cart_add_failed" };
+        } catch (err) {
+          return {
+            ok: false,
+            error: "exception",
+            message: err && err.message ? err.message : String(err),
+          };
+        }
+      };
+
+      window.__khuloodCartUpdate = function (req) {
+        try {
+          if (
+            !frame ||
+            !frame.contentWindow ||
+            typeof frame.contentWindow.__khuloodCartUpdate !== "function"
+          ) {
+            return { ok: false, error: "frame_not_ready", message: "Store frame not ready" };
+          }
+          var res = frame.contentWindow.__khuloodCartUpdate(req);
+          if (res && res.ok) {
+            var lang = currentLang || "ar";
+            var qty = Number(req && req.quantity);
+            showKhuloodToast(
+              qty <= 0
+                ? lang === "en"
+                  ? "Removed item from cart"
+                  : "تم حذف الصنف من السلة"
+                : lang === "en"
+                  ? "Cart updated"
+                  : "تم تحديث السلة",
+              lang,
+            );
+          }
+          return res || { ok: false, error: "cart_update_failed" };
+        } catch (err) {
+          return {
+            ok: false,
+            error: "exception",
+            message: err && err.message ? err.message : String(err),
+          };
+        }
+      };
 
       window.addEventListener("message", function (event) {
         if (!event.data || !event.data.type) return;
@@ -920,6 +1321,366 @@ function transformShawarmaHtml(html: string): string {
       }
     };
 
+    // 6. Khulood v1 Cart Bridge (live Nuxt/Vuex store integration + cart_changed subscriber)
+    var khuloodSuppressCartUntil = 0;
+
+    function buildKhuloodCartSnapshot() {
+      var store = window.$nuxt && window.$nuxt.$store;
+      var items =
+        (store && store.state && store.state.cart && Array.isArray(store.state.cart.items)
+          ? store.state.cart.items
+          : []) || [];
+      var lang = detectCurrentLang();
+      var localeKey = lang === "en" ? "en-us" : "ar-sa";
+      var lines = [];
+      var totalSar = 0;
+
+      for (var i = 0; i < items.length; i++) {
+        var it = items[i];
+        if (!it) continue;
+        var qty = Math.max(1, Number(it.quantity || 1));
+        var unitPrice = Number(it.total != null ? it.total : it.price || 0);
+        var lineTotal = Math.round(unitPrice * qty * 100) / 100;
+        totalSar += lineTotal;
+
+        var optIds = [];
+        if (Array.isArray(it.modifiers)) {
+          for (var m = 0; m < it.modifiers.length; m++) {
+            var mod = it.modifiers[m];
+            if (mod && mod.id != null) {
+              var mQty = Math.max(1, Number(mod.quantity || 1));
+              for (var q = 0; q < mQty; q++) {
+                optIds.push(Number(mod.id));
+              }
+            }
+          }
+        }
+
+        var itemName = "";
+        if (typeof it.name === "string") {
+          itemName = it.name;
+        } else if (it.name && typeof it.name === "object") {
+          itemName = it.name[localeKey] || it.name["ar-sa"] || it.name["en-us"] || "";
+        }
+
+        lines.push({
+          line_id: it.__khuloodLineId ? String(it.__khuloodLineId) : null,
+          item_id: Number(it.id),
+          name: itemName,
+          quantity: qty,
+          option_ids: optIds,
+          line_total_sar: lineTotal,
+        });
+      }
+
+      return {
+        lines: lines,
+        total_sar: Math.round(totalSar * 100) / 100,
+      };
+    }
+
+    function findCatalogItemInStore(store, itemId) {
+      var cats =
+        (store &&
+          store.state &&
+          store.state.concept &&
+          Array.isArray(store.state.concept.categoryItems)
+          ? store.state.concept.categoryItems
+          : []) || [];
+      for (var i = 0; i < cats.length; i++) {
+        var catItems = cats[i] && cats[i].attributes && cats[i].attributes.items;
+        if (!Array.isArray(catItems)) continue;
+        for (var j = 0; j < catItems.length; j++) {
+          if (Number(catItems[j].id) === Number(itemId)) {
+            return catItems[j];
+          }
+        }
+      }
+      return null;
+    }
+
+    function findModifierInStore(store, optionId) {
+      var mods =
+        (store &&
+          store.state &&
+          store.state.concept &&
+          Array.isArray(store.state.concept.modifiers)
+          ? store.state.concept.modifiers
+          : []) || [];
+      for (var i = 0; i < mods.length; i++) {
+        if (Number(mods[i].id) === Number(optionId)) {
+          return mods[i].attributes || mods[i];
+        }
+      }
+      return null;
+    }
+
+    function findModifierGroupInStore(store, groupId) {
+      var groups =
+        (store &&
+          store.state &&
+          store.state.concept &&
+          Array.isArray(store.state.concept.modifierGroups)
+          ? store.state.concept.modifierGroups
+          : []) || [];
+      for (var i = 0; i < groups.length; i++) {
+        if (Number(groups[i].id) === Number(groupId)) {
+          return groups[i].attributes || groups[i];
+        }
+      }
+      return null;
+    }
+
+    window.__khuloodCartAdd = function (req) {
+      try {
+        var store = window.$nuxt && window.$nuxt.$store;
+        if (!store || !store.state || !store.state.cart) {
+          return { ok: false, error: "store_unavailable", message: "Nuxt store not ready" };
+        }
+
+        var itemId = Number(req.item_id);
+        var qty = Math.max(1, Number(req.quantity || 1));
+        var lineId = req.line_id ? String(req.line_id) : "L-" + Date.now();
+        var catalogItem = findCatalogItemInStore(store, itemId);
+        var reqMods = Array.isArray(req.modifiers) ? req.modifiers : [];
+
+        var builtModifiers = [];
+        var sizePrice = null;
+        var optionsAddTotal = 0;
+
+        for (var i = 0; i < reqMods.length; i++) {
+          var rm = reqMods[i];
+          if (!rm) continue;
+          var optId = Number(rm.option_id);
+          var grpId = Number(rm.group_id);
+          var modQty = Math.max(1, Number(rm.quantity || 1));
+          var modMeta = findModifierInStore(store, optId);
+          var grpMeta = findModifierGroupInStore(store, grpId);
+          var grpType = (grpMeta && grpMeta.type) || "options";
+          var modPrice =
+            rm.price_sar != null
+              ? Number(rm.price_sar)
+              : modMeta && modMeta.price != null
+                ? Number(modMeta.price)
+                : 0;
+
+          if (grpType === "sizes") {
+            sizePrice = modPrice;
+          } else {
+            optionsAddTotal += modPrice * modQty;
+          }
+
+          var modNameObj =
+            modMeta && modMeta.name && typeof modMeta.name === "object"
+              ? modMeta.name
+              : {
+                  "ar-sa": rm.name || String(optId),
+                  "en-us": rm.name || String(optId),
+                };
+
+          builtModifiers.push({
+            id: optId,
+            "modifier-group-id": grpId,
+            name: modNameObj,
+            price: modPrice,
+            quantity: modQty,
+            type: grpType,
+            code: (modMeta && modMeta.code) || null,
+            prices: (modMeta && modMeta.prices) || [],
+          });
+        }
+
+        var basePrice =
+          sizePrice != null
+            ? sizePrice
+            : catalogItem && catalogItem.price != null
+              ? Number(catalogItem.price)
+              : Number(req.unit_price_sar || 0);
+
+        var computedUnitPrice =
+          req.unit_price_sar != null
+            ? Number(req.unit_price_sar)
+            : Math.round((basePrice + optionsAddTotal) * 100) / 100;
+
+        var fallbackName = req.item_name || "Item " + itemId;
+        var cartItem = {
+          id: itemId,
+          price: basePrice,
+          description: (catalogItem && catalogItem.description) || {
+            "ar-sa": "",
+            "en-us": "",
+          },
+          quantity: qty,
+          notes: req.notes || null,
+          name: (catalogItem && catalogItem.name) || {
+            "ar-sa": fallbackName,
+            "en-us": fallbackName,
+          },
+          imgUrl: (catalogItem && catalogItem["image-uri"]) || null,
+          discount: 0,
+          "combo-items": [],
+          "excluded-locations": (catalogItem && catalogItem["excluded-locations"]) || [],
+          "out-of-stock-locations":
+            (catalogItem && catalogItem["out-of-stock-locations"]) || [],
+          modifiers: builtModifiers,
+          ingredients: [],
+          total: computedUnitPrice,
+          prices: (catalogItem && catalogItem.prices) || [],
+          __khuloodLineId: lineId,
+        };
+
+        khuloodSuppressCartUntil = Date.now() + 1200;
+        var currentItems = Array.isArray(store.state.cart.items)
+          ? store.state.cart.items.slice()
+          : [];
+        currentItems.push(cartItem);
+        store.commit("cart/SET_ITEMS", currentItems);
+        try {
+          window.localStorage.setItem("items", JSON.stringify(currentItems));
+        } catch (e) {}
+
+        return { ok: true, cart: buildKhuloodCartSnapshot() };
+      } catch (err) {
+        return {
+          ok: false,
+          error: "cart_add_failed",
+          message: err && err.message ? err.message : String(err),
+        };
+      }
+    };
+
+    window.__khuloodCartUpdate = function (req) {
+      try {
+        var store = window.$nuxt && window.$nuxt.$store;
+        if (!store || !store.state || !store.state.cart) {
+          return { ok: false, error: "store_unavailable", message: "Nuxt store not ready" };
+        }
+
+        var currentItems = Array.isArray(store.state.cart.items)
+          ? store.state.cart.items.slice()
+          : [];
+        var targetLineId = req.line_id ? String(req.line_id) : "";
+        var targetItemId = req.item_id != null ? Number(req.item_id) : null;
+        var nextQty = Number(req.quantity);
+
+        var idx = -1;
+        if (targetLineId) {
+          for (var i = 0; i < currentItems.length; i++) {
+            if (currentItems[i] && currentItems[i].__khuloodLineId === targetLineId) {
+              idx = i;
+              break;
+            }
+          }
+        }
+        if (idx === -1 && targetItemId != null) {
+          for (var j = currentItems.length - 1; j >= 0; j--) {
+            if (currentItems[j] && Number(currentItems[j].id) === targetItemId) {
+              idx = j;
+              break;
+            }
+          }
+        }
+
+        if (idx === -1) {
+          return {
+            ok: false,
+            error: "line_not_found",
+            message: "Cart line not found",
+            cart: buildKhuloodCartSnapshot(),
+          };
+        }
+
+        khuloodSuppressCartUntil = Date.now() + 1200;
+        if (nextQty <= 0) {
+          store.commit("cart/REMOVE_ITEM", idx);
+        } else {
+          var updated = Object.assign({}, currentItems[idx], { quantity: nextQty });
+          currentItems[idx] = updated;
+          store.commit("cart/SET_ITEMS", currentItems);
+          try {
+            window.localStorage.setItem("items", JSON.stringify(currentItems));
+          } catch (e) {}
+        }
+
+        return { ok: true, cart: buildKhuloodCartSnapshot() };
+      } catch (err) {
+        return {
+          ok: false,
+          error: "cart_update_failed",
+          message: err && err.message ? err.message : String(err),
+        };
+      }
+    };
+
+    window.__khuloodOpenCart = function () {
+      try {
+        var candidates = document.querySelectorAll("button, a, [role='button']");
+        for (var i = 0; i < candidates.length; i++) {
+          var el = candidates[i];
+          var txt = normalizeBtnText(el.innerText || el.textContent || "");
+          if (
+            txt.indexOf("view cart") !== -1 ||
+            txt.indexOf("عرض الطلبات") !== -1 ||
+            txt.indexOf("عرض السله") !== -1 ||
+            txt.indexOf("السله") === 0
+          ) {
+            el.click();
+            return true;
+          }
+        }
+        return false;
+      } catch (e) {
+        return false;
+      }
+    };
+
+    // Subscribe to Vuex cart mutations so visitor edits notify Khulood via shawarma.cart_changed
+    var cartSubAttached = false;
+    var cartEmitTimer = null;
+    function attachCartSubscriber() {
+      if (cartSubAttached) return;
+      var store = window.$nuxt && window.$nuxt.$store;
+      if (!store || typeof store.subscribe !== "function") return;
+      cartSubAttached = true;
+
+      var CART_MUTATIONS = {
+        "cart/SET_ITEM": true,
+        "cart/SET_ITEMS": true,
+        "cart/ADD_ITEM": true,
+        "cart/REMOVE_ITEM": true,
+        "cart/INCREASE_QUANTITY": true,
+        "cart/DECREASE_QUANTITY": true,
+        "cart/EMPTY_CART": true,
+      };
+
+      store.subscribe(function (mutation) {
+        if (!mutation || !CART_MUTATIONS[mutation.type]) return;
+        if (Date.now() < khuloodSuppressCartUntil) return;
+        if (cartEmitTimer) clearTimeout(cartEmitTimer);
+        cartEmitTimer = setTimeout(function () {
+          cartEmitTimer = null;
+          if (Date.now() < khuloodSuppressCartUntil) return;
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage(
+              {
+                type: "shawarma-cart-changed",
+                cart: buildKhuloodCartSnapshot(),
+              },
+              "*",
+            );
+          }
+        }, 180);
+      });
+    }
+
+    var cartSubPoll = setInterval(function () {
+      attachCartSubscriber();
+      if (cartSubAttached) clearInterval(cartSubPoll);
+    }, 400);
+    setTimeout(function () {
+      clearInterval(cartSubPoll);
+    }, 20000);
+
     // Fallback: if rendered top-level directly, inject Voice Agent script
     if (window.self === window.top) {
       window.addEventListener("DOMContentLoaded", function () {
@@ -1001,6 +1762,11 @@ export async function handleShawarmaProxyRequest(
   void _slug;
 
   const cleanSearch = stripFrameParam(requestUrl.search);
+
+  // Silence upstream Cloudflare RUM telemetry beacon to avoid noisy 404s
+  if (localPath === "/cdn-cgi/rum") {
+    return new NextResponse(null, { status: 204 });
+  }
 
   // Proxy static assets & Nuxt bundles directly from order.shawarmahouse.com.sa
   if (

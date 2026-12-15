@@ -1213,8 +1213,8 @@ export function Trigger({
     [room, widgetState],
   );
 
-  const assistantName = "بيت الشاورما";
-  const teaseLabel = "اطلب الآن";
+  const assistantName = "خلود";
+  const teaseLabel = "اسأل خلود";
 
   let statusText = "";
   if (widgetState === "connecting") {
