@@ -1529,15 +1529,65 @@ function transformShawarmaHtml(html: string): string {
           __khuloodLineId: lineId,
         };
 
+        function forceRefreshCartUI(wasRemoval) {
+          try {
+            var nuxt = window.$nuxt;
+            if (!nuxt) return;
+            var run = function () {
+              var queue = [nuxt];
+              var visited = 0;
+              while (queue.length && visited < 250) {
+                var vm = queue.shift();
+                visited++;
+                if (!vm) continue;
+                try {
+                  if (typeof vm.quantityChange === "function" && typeof vm.onRemoveItem === "function") {
+                    if (wasRemoval && typeof vm.resetDeliveryCalculation === "function") {
+                      try { vm.resetDeliveryCalculation(); } catch (e) {}
+                    }
+                    try { vm.quantityChange(); } catch (e) {}
+                    try { vm.$forceUpdate(); } catch (e) {}
+                  } else if (typeof vm.increment === "function" && typeof vm.decrement === "function") {
+                    try { vm.$forceUpdate(); } catch (e) {}
+                  }
+                } catch (e) {}
+                if (Array.isArray(vm.$children)) {
+                  for (var c = 0; c < vm.$children.length; c++) {
+                    queue.push(vm.$children[c]);
+                  }
+                }
+              }
+            };
+            if (typeof nuxt.$nextTick === "function") {
+              nuxt.$nextTick(run);
+            } else {
+              setTimeout(run, 0);
+            }
+          } catch (e) {}
+        }
+
         khuloodSuppressCartUntil = Date.now() + 1200;
-        var currentItems = Array.isArray(store.state.cart.items)
-          ? store.state.cart.items.slice()
+        var existingItems = Array.isArray(store.state.cart.items)
+          ? store.state.cart.items
           : [];
-        currentItems.push(cartItem);
-        store.commit("cart/SET_ITEMS", currentItems);
+        var existingIdx = -1;
+        for (var eIdx = 0; eIdx < existingItems.length; eIdx++) {
+          if (existingItems[eIdx] && existingItems[eIdx].__khuloodLineId === lineId) {
+            existingIdx = eIdx;
+            break;
+          }
+        }
+        if (existingIdx !== -1) {
+          var nextList = existingItems.slice();
+          nextList[existingIdx] = cartItem;
+          store.commit("cart/SET_ITEMS", nextList);
+        } else {
+          store.commit("cart/ADD_ITEM", cartItem);
+        }
         try {
-          window.localStorage.setItem("items", JSON.stringify(currentItems));
+          window.localStorage.setItem("items", JSON.stringify(store.state.cart.items || []));
         } catch (e) {}
+        forceRefreshCartUI(false);
 
         return { ok: true, cart: buildKhuloodCartSnapshot() };
       } catch (err) {
@@ -1557,7 +1607,7 @@ function transformShawarmaHtml(html: string): string {
         }
 
         var currentItems = Array.isArray(store.state.cart.items)
-          ? store.state.cart.items.slice()
+          ? store.state.cart.items
           : [];
         var targetLineId = req.line_id ? String(req.line_id) : "";
         var targetItemId = req.item_id != null ? Number(req.item_id) : null;
@@ -1591,16 +1641,78 @@ function transformShawarmaHtml(html: string): string {
         }
 
         khuloodSuppressCartUntil = Date.now() + 1200;
-        if (nextQty <= 0) {
+        var wasRemoval = nextQty <= 0;
+        if (wasRemoval) {
           store.commit("cart/REMOVE_ITEM", idx);
-        } else {
-          var updated = Object.assign({}, currentItems[idx], { quantity: nextQty });
-          currentItems[idx] = updated;
-          store.commit("cart/SET_ITEMS", currentItems);
+          // Re-assign cloned array to guarantee Vue 2 v-for / computed reactivity on /checkout
+          var afterRemove = Array.isArray(store.state.cart.items)
+            ? store.state.cart.items.slice()
+            : [];
+          store.commit("cart/SET_ITEMS", afterRemove);
           try {
-            window.localStorage.setItem("items", JSON.stringify(currentItems));
+            window.localStorage.setItem("items", JSON.stringify(afterRemove));
+          } catch (e) {}
+        } else {
+          var prevQty = Math.max(1, Number((currentItems[idx] && currentItems[idx].quantity) || 1));
+          var diff = Math.round(nextQty) - prevQty;
+          if (diff > 0) {
+            for (var inc = 0; inc < diff; inc++) {
+              store.commit("cart/INCREASE_QUANTITY", idx);
+            }
+          } else if (diff < 0) {
+            for (var dec = 0; dec < -diff; dec++) {
+              store.commit("cart/DECREASE_QUANTITY", idx);
+            }
+          }
+          // Ensure exact target quantity and trigger reactive array update
+          var afterUpdate = Array.isArray(store.state.cart.items)
+            ? store.state.cart.items.slice()
+            : [];
+          if (afterUpdate[idx] && Number(afterUpdate[idx].quantity) !== Math.round(nextQty)) {
+            afterUpdate[idx] = Object.assign({}, afterUpdate[idx], { quantity: Math.round(nextQty) });
+          }
+          store.commit("cart/SET_ITEMS", afterUpdate);
+          try {
+            window.localStorage.setItem("items", JSON.stringify(afterUpdate));
           } catch (e) {}
         }
+
+        // Force-refresh Cart and CartItem Vue instances on /checkout
+        try {
+          var nuxt = window.$nuxt;
+          if (nuxt) {
+            var refreshCheckout = function () {
+              var queue = [nuxt];
+              var visited = 0;
+              while (queue.length && visited < 250) {
+                var vm = queue.shift();
+                visited++;
+                if (!vm) continue;
+                try {
+                  if (typeof vm.quantityChange === "function" && typeof vm.onRemoveItem === "function") {
+                    if (wasRemoval && typeof vm.resetDeliveryCalculation === "function") {
+                      try { vm.resetDeliveryCalculation(); } catch (e) {}
+                    }
+                    try { vm.quantityChange(); } catch (e) {}
+                    try { vm.$forceUpdate(); } catch (e) {}
+                  } else if (typeof vm.increment === "function" && typeof vm.decrement === "function") {
+                    try { vm.$forceUpdate(); } catch (e) {}
+                  }
+                } catch (e) {}
+                if (Array.isArray(vm.$children)) {
+                  for (var c = 0; c < vm.$children.length; c++) {
+                    queue.push(vm.$children[c]);
+                  }
+                }
+              }
+            };
+            if (typeof nuxt.$nextTick === "function") {
+              nuxt.$nextTick(refreshCheckout);
+            } else {
+              setTimeout(refreshCheckout, 0);
+            }
+          }
+        } catch (e) {}
 
         return { ok: true, cart: buildKhuloodCartSnapshot() };
       } catch (err) {
